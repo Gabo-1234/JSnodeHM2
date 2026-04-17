@@ -8,12 +8,12 @@ let products = [
   { category: "food", productName: "Bread", price: 1.5 },
 ];
 
-app.get("/", (req, res) => {
+app.get("/", (_req, res) => {
   res.send("Welcome to the server");
 });
 
-app.get("/products", (req, res) => {
-  let result = [...products];
+const result = (req, res, next) => {
+    let result = [...products];
 
   const { category, productName, sort } = req.query;
 
@@ -38,16 +38,18 @@ app.get("/products", (req, res) => {
   }
 
   res.json(result);
+
+  next()
+}
+
+app.get("/products", result, (_req, res) => {
+  res.send(result)
 });
 
-app.get("/statistic/:category", (req, res) => {
+const statistics = (req, res) => {
   const category = req.params.category;
 
   const filtered = products.filter((p) => p.category === category);
-
-  if (filtered.length === 0) {
-    return res.status(404).json({ error: "Category not found" });
-  }
 
   const total = filtered.reduce((sum, p) => sum + p.price, 0);
   const avg = total / filtered.length;
@@ -57,9 +59,17 @@ app.get("/statistic/:category", (req, res) => {
     count: filtered.length,
     averagePrice: avg,
   });
+};
+
+app.use((_req, _res, next) => {
+  next()
 });
 
-app.get("/add", (req, res) => {
+app.get("/statistic/:category", statistics, (_req, res) => {
+  res.send(statistics)
+});
+
+const add = (req,res) => {
   const { category, productName, price } = req.query;
 
   if (!category || !productName || !price) {
@@ -73,8 +83,14 @@ app.get("/add", (req, res) => {
   };
 
   products.push(newProduct);
+}
 
-  res.send("Product added successfully");
+app.use((_req,_res,next) => {
+  next()
+})
+
+app.get("/add", add, (req, res) => {
+      res.send(add);
 });
 
 app.get("/remove", (req, res) => {
@@ -82,24 +98,20 @@ app.get("/remove", (req, res) => {
 
   const index = products.findIndex((p) => p.productName === productName);
 
-  if (index === -1) {
-    return res.status(404).send("Product not found");
-  }
-
   products.splice(index, 1);
 
   res.send("Product removed successfully");
 });
 
-app.get("/users/admin", (req, res) => {
+app.get("/users/admin", (_req, res) => {
   res.send("Admin page");
 });
 
-app.use((req, res) => {
+app.use((_req, res) => {
   res.status(404).send("404 Page not found");
 });
 
-app.get("/home", (req, res) => {
+app.get("/home", (_req, res) => {
     res.redirect("/")
 })
 
